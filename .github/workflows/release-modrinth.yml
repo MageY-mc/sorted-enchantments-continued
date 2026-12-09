@@ -1,4 +1,4 @@
-name: Build & Publish Sorted Enchantments (Continued) — Fabric & NeoForge (MC 26.x / Java 25)
+name: Build & Publish Sorted Enchantments (Revived) — Fabric & NeoForge (MC 26.x / Java 25)
 
 on:
   push:
@@ -10,13 +10,13 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish Fabric & NeoForge JARs to Modrinth"
+        description: "Publish Fabric & NeoForge JARs to Modrinth (and CurseForge if configured)"
         type: boolean
         default: false
       game_versions:
-        description: "Comma-separated Minecraft versions (e.g. 26.3)"
+        description: "Comma-separated Minecraft versions (e.g. 26.3,26.4)"
         type: string
-        default: "26.3"
+        default: "26.3,26.4"
 
 permissions:
   contents: write
@@ -78,26 +78,32 @@ jobs:
           name: sorted-enchantments-neoforge-jar
           path: dist/neoforge
 
-      - name: Publish Fabric build to Modrinth
+      - name: Publish Fabric build to Modrinth & CurseForge
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           files: dist/fabric/*.jar
           modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           loaders: fabric
-          game-versions: ${{ inputs.game_versions || '26.3' }}
+          game-versions: ${{ inputs.game_versions || '26.3,26.4' }}
           version-type: release
           changelog-file: CHANGELOG.md
-          fail-mode: fail
+          modrinth-fail-mode: fail
+          curseforge-fail-mode: warn
 
-      - name: Publish NeoForge build to Modrinth
+      - name: Publish NeoForge build to Modrinth & CurseForge
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           files: dist/neoforge/*.jar
           modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           loaders: neoforge
-          game-versions: ${{ inputs.game_versions || '26.3' }}
+          game-versions: ${{ inputs.game_versions || '26.3,26.4' }}
           version-type: release
           changelog-file: CHANGELOG.md
-          fail-mode: fail
+          modrinth-fail-mode: fail
+          curseforge-fail-mode: warn
