@@ -13,6 +13,10 @@ on:
         description: "Publish Fabric & NeoForge JARs to Modrinth (and CurseForge if configured)"
         type: boolean
         default: false
+      curseforge_only:
+        description: "Publish only to CurseForge when the release already exists on Modrinth"
+        type: boolean
+        default: false
       game_versions:
         description: "Comma-separated Minecraft versions (e.g. 26.3,26.4)"
         type: string
@@ -78,32 +82,61 @@ jobs:
           name: sorted-enchantments-neoforge-jar
           path: dist/neoforge
 
+      - name: Read release metadata
+        id: release
+        env:
+          GAME_VERSIONS: ${{ inputs.game_versions || '26.3,26.4' }}
+        shell: python
+        run: |
+          import os
+          import re
+          from pathlib import Path
+
+          games = [item.strip() for item in os.environ["GAME_VERSIONS"].split(",")]
+          if not all(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]*", game) for game in games):
+              raise ValueError("Enter a comma-separated list of Minecraft version IDs.")
+          properties = Path("gradle.properties").read_text().splitlines()
+          version = next(line.split("=", 1)[1].strip() for line in properties if line.startswith("mod_version="))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("games<<__END_GAMES__", *games, "__END_GAMES__", sep="\n", file=output)
+              print(f"version={version}", file=output)
+
       - name: Publish Fabric build to Modrinth & CurseForge
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           files: dist/fabric/*.jar
           modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-token: ${{ !inputs.curseforge_only && secrets.MODRINTH_TOKEN || '' }}
           curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           loaders: fabric
-          game-versions: ${{ inputs.game_versions || '26.3,26.4' }}
+          modrinth-version: ${{ steps.release.outputs.version }}-fabric
+          name: ${{ steps.release.outputs.version }} (Fabric)
+          game-versions: ${{ steps.release.outputs.games }}
+          game-version-filter: none
+          java: 25
+          curseforge-environment: ${{ vars.CURSEFORGE_ENVIRONMENT }}
           version-type: release
           changelog-file: CHANGELOG.md
           modrinth-fail-mode: fail
-          curseforge-fail-mode: warn
+          curseforge-fail-mode: fail
 
       - name: Publish NeoForge build to Modrinth & CurseForge
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           files: dist/neoforge/*.jar
           modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-token: ${{ !inputs.curseforge_only && secrets.MODRINTH_TOKEN || '' }}
           curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           loaders: neoforge
-          game-versions: ${{ inputs.game_versions || '26.3,26.4' }}
+          modrinth-version: ${{ steps.release.outputs.version }}-neoforge
+          name: ${{ steps.release.outputs.version }} (NeoForge)
+          game-versions: ${{ steps.release.outputs.games }}
+          game-version-filter: none
+          java: 25
+          curseforge-environment: ${{ vars.CURSEFORGE_ENVIRONMENT }}
           version-type: release
           changelog-file: CHANGELOG.md
           modrinth-fail-mode: fail
-          curseforge-fail-mode: warn
+          curseforge-fail-mode: fail
