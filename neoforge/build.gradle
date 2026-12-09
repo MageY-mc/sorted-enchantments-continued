@@ -1,77 +1,59 @@
 plugins {
-    id "com.github.johnrengelman.shadow" version "7.1.2"
-}
-evaluationDependsOn ':xplat'
-
-architectury {
-    platformSetupLoomIde()
-    forge()
+    id 'net.neoforged.moddev'
 }
 
-loom {
+neoForge {
+    version = rootProject.neoforge_version
+
+    runs {
+        server {
+            server()
+            gameDirectory = project.file('run-server')
+        }
+    }
+
     mods {
-        main {
-            sourceSet sourceSets.main
-            sourceSet project(':xplat').sourceSets.main
+        sortedenchantments {
+            sourceSet(sourceSets.main)
         }
     }
 }
 
 configurations {
-    common
-    shadowCommon
-    compileClasspath.extendsFrom common
-    runtimeClasspath.extendsFrom common
-    developmentForge.extendsFrom common
-}
-
-repositories {
-    maven {
-        url "https://maven.neoforged.net/releases/"
-        content {
-            includeGroupAndSubgroups "net.neoforged"
-            includeGroupAndSubgroups "cpw.mods"
-        }
+    commonJava {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    commonResources {
+        canBeResolved = true
+        canBeConsumed = false
     }
 }
 
 dependencies {
-    neoForge "net.neoforged:neoforge:${rootProject.neoforge_version}"
+    compileOnly project(':common')
+    commonJava project(path: ':common', configuration: 'commonJava')
+    commonResources project(path: ':common', configuration: 'commonResources')
+}
 
-    include "folk.sisby:kaleido-config:${rootProject.kaleido_version}"
-
-    common(project(path: ":xplat", configuration: "namedElements")) { transitive false }
-    shadowCommon(project(path: ":xplat", configuration: "transformProductionNeoForge")) { transitive = false }
+tasks.named('compileJava', JavaCompile) {
+    dependsOn(configurations.commonJava)
+    source(configurations.commonJava)
 }
 
 processResources {
-    inputs.property "version", project.version
+    dependsOn(configurations.commonResources)
+    from(configurations.commonResources)
 
-    filesMatching("META-INF/neoforge.mods.toml") {
-        expand "version": project.version
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand 'version': project.version
     }
 }
 
-shadowJar {
-    exclude "fabric.mod.json"
-
-    configurations = [project.configurations.shadowCommon]
-    archiveClassifier = "dev-shadow"
-}
-
-remapJar {
-    input.set shadowJar.archiveFile
-    dependsOn shadowJar
-}
-
-sourcesJar {
-    def commonSources = project(":xplat").sourcesJar
-    dependsOn commonSources
-    from commonSources.archiveFile.map { zipTree(it) }
-}
-
-components.java {
-    withVariantsFromConfiguration(project.configurations.shadowRuntimeElements) {
-        skip()
-    }
+tasks.named('sourcesJar', Jar) {
+    dependsOn(configurations.commonJava)
+    from(configurations.commonJava)
+    dependsOn(configurations.commonResources)
+    from(configurations.commonResources)
 }

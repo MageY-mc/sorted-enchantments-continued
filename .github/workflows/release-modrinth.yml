@@ -1,0 +1,103 @@
+name: Build & Publish Sorted Enchantments (Continued) — Fabric & NeoForge (MC 26.x / Java 25)
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish Fabric & NeoForge JARs to Modrinth"
+        type: boolean
+        default: false
+      game_versions:
+        description: "Comma-separated Minecraft versions (e.g. 26.3)"
+        type: string
+        default: "26.3"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Fabric & NeoForge JARs
+        run: |
+          chmod +x gradlew
+          ./gradlew clean build
+
+      - name: Upload Fabric JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: sorted-enchantments-fabric-jar
+          path: |
+            fabric/build/libs/*.jar
+            !fabric/build/libs/*-sources.jar
+
+      - name: Upload NeoForge JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: sorted-enchantments-neoforge-jar
+          path: |
+            neoforge/build/libs/*.jar
+            !neoforge/build/libs/*-sources.jar
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish == true)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Fabric JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: sorted-enchantments-fabric-jar
+          path: dist/fabric
+
+      - name: Download NeoForge JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: sorted-enchantments-neoforge-jar
+          path: dist/neoforge
+
+      - name: Publish Fabric build to Modrinth
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          files: dist/fabric/*.jar
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          loaders: fabric
+          game-versions: ${{ inputs.game_versions || '26.3' }}
+          version-type: release
+          changelog-file: CHANGELOG.md
+          fail-mode: fail
+
+      - name: Publish NeoForge build to Modrinth
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          files: dist/neoforge/*.jar
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          loaders: neoforge
+          game-versions: ${{ inputs.game_versions || '26.3' }}
+          version-type: release
+          changelog-file: CHANGELOG.md
+          fail-mode: fail

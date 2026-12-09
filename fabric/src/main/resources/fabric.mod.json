@@ -2,27 +2,31 @@
   "schemaVersion": 1,
   "id": "sortedenchantments",
   "version": "${version}",
-  "name": "Sorted Enchantments",
-  "description": "Sorts enchantments in item tooltips (alphabetically)",
+  "name": "Sorted Enchantments (Continued)",
+  "description": "Unofficial Minecraft 26.x continuation of Sorted Enchantments. Sorts enchantments alphabetically in item tooltips with optional curse grouping.",
   "authors": [
-    "unilock"
+    "unilock",
+    "Community Continuation Maintainer"
   ],
   "contact": {
-    "sources": "https://github.com/unilock/SortedEnchantments",
-    "issues": "https://github.com/unilock/SortedEnchantments/issues"
+    "homepage": "https://modrinth.com/mod/sorted-enchantments-continued",
+    "sources": "https://github.com/MageY-mc/sorted-enchantments-continued",
+    "issues": "https://github.com/MageY-mc/sorted-enchantments-continued/issues"
   },
   "license": "MIT",
-  "environment": "client",
+  "icon": "assets/sortedenchantments/icon.png",
+  "environment": "*",
   "entrypoints": {
-    "client": [
-      "cc.unilock.sortedenchantments.SortedEnchantmentsFabric"
+    "main": [
+      "cc.unilock.sortedenchantments.fabric.SortedEnchantmentsFabric"
     ]
   },
   "mixins": [
     "sortedenchantments.mixins.json"
   ],
   "depends": {
-    "minecraft": ">=1.21",
-    "fabric-api": "*"
+    "fabricloader": ">=0.20.0",
+    "minecraft": ">=26.3",
+    "java": ">=25"
   }
 }

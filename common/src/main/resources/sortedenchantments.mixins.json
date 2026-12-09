@@ -1,9 +1,9 @@
 {
   "required": true,
+  "minVersion": "0.8",
   "package": "cc.unilock.sortedenchantments.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": [],
-  "client": [
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
     "ItemEnchantmentsMixin",
     "ItemStackMixin"
   ],
