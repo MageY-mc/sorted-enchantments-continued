@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "sortedenchantments",
   "version": "${version}",
-  "name": "Sorted Enchantments (Continued)",
+  "name": "Sorted Enchantments (Revived)",
   "description": "Unofficial Minecraft 26.x continuation of Sorted Enchantments. Sorts enchantments alphabetically in item tooltips with optional curse grouping.",
   "authors": [
     "unilock",
     "Community Continuation Maintainer"
   ],
   "contact": {
-    "homepage": "https://modrinth.com/mod/sorted-enchantments-continued",
+    "homepage": "https://modrinth.com/mod/sorted-enchantments-revived",
     "sources": "https://github.com/MageY-mc/sorted-enchantments-continued",
     "issues": "https://github.com/MageY-mc/sorted-enchantments-continued/issues"
   },
